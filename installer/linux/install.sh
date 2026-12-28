@@ -25,7 +25,29 @@ ICONS="${XDG_DATA_HOME:-$HOME/.local/share}/icons/hicolor"
 say() { printf '%s\n' "$*"; }
 
 # --- what has to be there already ------------------------------------------
-NODE="$(command -v node || command -v nodejs || true)"
+# The single-file installer (build-run.sh) carries its own Node. It is copied into
+# the app folder and used from there, so nothing has to be installed first. A plain
+# clone of the repository has none, and uses the Node on this machine.
+CARRIED="$SRC/runtime/node-linux/bin/node"
+KEPT="$APP/runtime/node-linux/bin/node"
+NODE=""
+if [ -f "$CARRIED" ]; then
+  mkdir -p "$(dirname "$KEPT")"
+  # Copy beside, then rename: a running NAVFLIX may be using the old one.
+  cp -f "$CARRIED" "$KEPT.new"
+  chmod +x "$KEPT.new"
+  mv -f "$KEPT.new" "$KEPT"
+  [ -f "$SRC/runtime/node-linux/LICENSE" ] && cp -f "$SRC/runtime/node-linux/LICENSE" "$APP/runtime/node-linux/LICENSE"
+  if "$KEPT" -v >/dev/null 2>&1; then
+    NODE="$KEPT"
+  else
+    say ""
+    say "  The Node.js that came with this installer does not run here, so the one"
+    say "  on this machine is used instead."
+  fi
+fi
+[ -n "$NODE" ] || NODE="$(command -v node || command -v nodejs || true)"
+[ -n "$NODE" ] || { [ -x "$KEPT" ] && NODE="$KEPT"; } || true
 if [ -z "$NODE" ]; then
   say ""
   say "  Node.js is not installed, and NAVFLIX runs on it."
@@ -69,6 +91,8 @@ done
 rm -rf "$APP/public"
 cp -r "$SRC/public" "$APP/public"
 cp -f "$SRC/installer/launcher/navflix-launch.js" "$APP/navflix-launch.js"
+# Kept with the app, because the folder this was installed from may not last.
+cp -f "$SRC/installer/linux/uninstall.sh" "$APP/uninstall.sh"
 chmod +x "$APP/start.sh" 2>/dev/null || true
 mkdir -p "$APP/data"
 
@@ -112,7 +136,7 @@ say ""
 say "  Open it        : look for NAVFLIX in your applications menu, or run: navflix"
 say "  It stops       : when you close its window"
 say "  Your library   : $APP/data  (kept if you install again, and by uninstall.sh)"
-say "  Uninstall      : bash $SRC/installer/linux/uninstall.sh"
+say "  Uninstall      : bash $APP/uninstall.sh"
 say ""
 
 case ":$PATH:" in

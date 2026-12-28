@@ -15,6 +15,90 @@ It also knows what is on the shelf: [**Details**](#details) reads the real
 resolution, codecs and tracks out of each file, and looks up the cast, director
 and rating for every title.
 
+## Install guide
+
+| You have | Use | Needs first |
+| --- | --- | --- |
+| Windows | `NAVFLIX-Setup-<version>.exe` | Nothing |
+| Linux, 64-bit Intel or AMD | `NAVFLIX-<version>-linux-x64.run` | VLC |
+| Linux, straight from the code | `installer/linux/install.sh` | Git, Node.js 18+ and VLC |
+| macOS | [`NAVFLIX.command`](#macos) | Node.js 18+ and VLC |
+
+The two installer files are not in the repository. Building them:
+[Windows](#building-the-installer), [Linux](#one-file-for-another-laptop).
+
+### On Windows
+
+1. Double-click `NAVFLIX-Setup-<version>.exe`.
+2. If Windows says it protected your PC, choose **More info**, then **Run anyway**.
+   The installer is not signed.
+3. Click through, then open **NAVFLIX** from the desktop.
+
+### On Linux, with the .run file
+
+1. Install VLC. Google Chrome is optional, and gives NAVFLIX its own window.
+
+   ```sh
+   sudo apt install vlc
+   ```
+
+2. In a terminal, go to the folder holding the file and run it, without `sudo`:
+
+   ```sh
+   bash NAVFLIX-1.1.1-linux-x64.run
+   ```
+
+3. Open **NAVFLIX** from the applications menu. Closing its window stops it.
+
+To run it from a folder or a USB drive instead of installing it:
+
+```sh
+bash NAVFLIX-1.1.1-linux-x64.run --portable ~/NAVFLIX
+bash ~/NAVFLIX/start.sh
+```
+
+### On Linux, from the code
+
+```sh
+sudo apt install git nodejs vlc
+git clone -b development https://github.com/NaviduRoshika/NAVFLIX.git ~/navflix-src
+bash ~/navflix-src/installer/linux/install.sh
+```
+
+If it says Node.js is too old, it also prints the commands that fix that.
+
+### Moving your library to another machine
+
+1. On the old machine: **Settings → Save a backup**.
+2. Copy that file across, then **Settings → Restore from a backup** on the new one.
+   This replaces whatever is in NAVFLIX there.
+3. Folders reading *Folder not found* need their new place set under
+   **Manage → Folder**. Progress is kept as long as the file names are the same.
+
+### Updating and removing
+
+**Update:** run the newer installer over the old one, or `git pull` and run
+`install.sh` again. A portable folder is updated by unpacking into it again.
+Your library is kept.
+
+**Remove on Windows:** Settings → Apps.
+
+**Remove on Linux:** this asks before deleting your library.
+
+```sh
+bash ~/.local/share/navflix/uninstall.sh
+```
+
+### If something goes wrong
+
+| Problem | Try |
+| --- | --- |
+| Films do not play | Install VLC, or set where it is under **Settings** |
+| "This file is damaged or incomplete" | Copy the `.run` file across again |
+| `navflix: command not found` | Open it from the menu, or log out and back in |
+| It does not open on Linux | Read `~/.local/share/navflix/data/navflix.log` |
+| The window never appears with Chromium from Snap | Use Google Chrome's `.deb` instead |
+
 ## Collections
 
 You can track several marathons at once — MCU in one folder, DC in another. Add a
@@ -842,6 +926,25 @@ bash installer/linux/uninstall.sh
 
 which stops NAVFLIX, takes away the menu entry and the program files, and asks
 before deleting your library.
+
+### One file for another laptop
+
+```sh
+bash installer/linux/build-run.sh
+```
+
+makes `installer/dist/NAVFLIX-<version>-linux-x64.run`: NAVFLIX and Node.js in a
+single file, for 64-bit Intel and AMD machines. Copy it over and run it there. It
+needs no internet, no git and no Node, only VLC.
+
+```sh
+bash NAVFLIX-1.1.1-linux-x64.run                       # install, with a menu entry
+bash NAVFLIX-1.1.1-linux-x64.run --portable ~/NAVFLIX  # or just a folder to run from
+```
+
+The portable folder starts with `bash start.sh` and keeps its library in its own
+`data/`. Running either one again updates the program and leaves `data/` alone.
+Your own library is never put in the file.
 
 `start.sh` is still there for running NAVFLIX straight out of a folder, console
 window and all, which is what a portable drive wants.
