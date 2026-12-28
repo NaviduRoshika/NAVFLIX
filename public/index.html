@@ -252,7 +252,9 @@
   }
   .cwgrid {
     display: grid; gap: 18px;
-    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    /* auto-fill, not auto-fit: fit drops the empty columns, so a single card
+       stretched across the whole row and filled the window with one picture. */
+    grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
     max-width: 1080px;
   }
   .cwcard { cursor: pointer; }
@@ -2745,8 +2747,8 @@ const GUIDE = [
     ['Nothing in the file?', 'Press <b>⬇ Download subtitles</b>. It checks several candidates and rejects any that ' +
       'fail to cover the runtime, because a lot of what is out there is an old half-film split.'],
     ['Out of sync, same gap throughout', 'Use the <b>SYNC</b> row: <code>−1s</code> <code>−0.1</code> ' +
-      '<code>+0.1</code> <code>+1s</code>. It is stored per film and reapplied every time, unlike VLC\'s own ' +
-      'adjustment, which it forgets when it closes.'],
+      '<code>+0.1</code> <code>+1s</code>. VLC\'s own keys, <code>G</code> and <code>H</code>, work too. ' +
+      'Either way it is stored per film and reapplied every time.'],
     ['Out of sync, drift that grows', 'That is a frame-rate mismatch: the subtitle was timed against a copy of the film that runs at a different speed, so the error is a percentage and grows as the film runs. Press <b>⏱ Re-time…</b> or the <b>i</b> beside the SYNC row. Only works on downloaded subtitles, since it rewrites the file.'],
     ['The Re-time button', 'It says what is currently set (<b>Re-time: off</b>, <b>Re-time: 25 → 23.976</b>) and opens a list of the states the file can be in, with a tick against the one it is in now. Each line says what you would be seeing if it were the right choice. Picking one <b>replaces</b> the setting rather than adding to it, so you can try them all and always get back.'],
     ['The i button', 'Just the explanation, with none of the controls: what an offset is, what a drift is, and how to tell which you have. Separate from the picker, because most of the time you only want one of the two.'],
@@ -3809,7 +3811,7 @@ function syncRow(m) {
   if (!s || s.activeId === null) return '';
 
   const d = s.delayMs || 0;
-  const shown = (d > 0 ? '+' : '') + (d / 1000).toFixed(1) + 's';
+  const shown = (d > 0 ? '+' : '') + (d / 1000).toFixed(d % 100 ? 2 : 1) + 's';
 
   let h = '<div class="subrow syncrow"><span class="sublabel">Sync</span>' +
     '<div class="nudge">' +

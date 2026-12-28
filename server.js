@@ -1498,6 +1498,7 @@ async function fetchCandidate(c, item, poolIndex) {
   });
   // A different file means the old nudge no longer applies.
   delete r.subDelay;
+  applyDelayLive(c, item.rel, 0);
   saveNow();
   return r.extSub;
 }
@@ -3310,6 +3311,8 @@ function play(c, index, extraSeconds) {
     length: item.duration || 0,
     vlcState: 'starting',
     lastPoll: Date.now(),
+    subDelaySeen: null,          // the subtitle delay VLC last reported, in ms
+    subDelayHold: 0,             // ignore its reports until this time
     timer: null,
   };
 
@@ -3340,7 +3343,33 @@ function play(c, index, extraSeconds) {
 function applyDelayLive(c, rel, ms) {
   if (!session || session.collectionId !== c.id || session.rel !== rel) return 'next sitting';
   vlcCommand('subdelay', { val: String(ms / 1000) });
+  // A report already on its way still carries the old number, and reading it back
+  // would undo this. Give VLC a moment before believing what it says again.
+  session.subDelaySeen = ms;
+  session.subDelayHold = Date.now() + 2500;
   return 'now';
+}
+
+// VLC has sync keys of its own (G and H), and while a film fills the screen they
+// are the ones within reach. Only the SYNC buttons were ever saved, so a sync
+// fixed in VLC was gone when the next part of the same film started. VLC reports
+// its delay with everything else, so a change made there is kept as well.
+function noteSubDelay(r, seconds) {
+  if (typeof seconds !== 'number' || !isFinite(seconds)) return;
+  if (Date.now() < session.subDelayHold) return;
+  const ms = Math.round(seconds * 1000);
+  const saved = Number(r.subDelay) || 0;
+
+  // The first report is where this VLC started, not something anyone pressed.
+  // --sub-delay only counts in tenths, so put right whatever that rounded away.
+  if (session.subDelaySeen === null) {
+    session.subDelaySeen = ms;
+    if (ms !== saved) applyDelayLive(findCollection(session.collectionId), session.rel, saved);
+    return;
+  }
+  if (ms === session.subDelaySeen) return;
+  session.subDelaySeen = ms;
+  if (ms === 0) delete r.subDelay; else r.subDelay = ms;
 }
 
 // Re-timing rewrites the subtitle file, and VLC read that file when it started.
@@ -3466,6 +3495,7 @@ function apply(json) {
   const r = rec(c, session.rel);
   if (length > 0) r.duration = length;
   if (time > 0) r.position = time;
+  if (time > 0) noteSubDelay(r, json.subtitledelay);
 
   // Only real playing time is counted, so pausing to make tea is free. This is
   // now just a statistic — nothing is rationed by it.
@@ -4350,7 +4380,7 @@ const server = http.createServer(async (req, res) => {
       const r = rec(c, item.rel);
       const now = Number(r.subDelay) || 0;
       let next = b.reset ? 0 : now + (Number(b.deltaMs) || 0);
-      next = Math.max(-60000, Math.min(60000, Math.round(next / 100) * 100));
+      next = Math.max(-60000, Math.min(60000, Math.round(next / 10) * 10));
       if (next === 0) delete r.subDelay; else r.subDelay = next;
       saveNow();
       const when = applyDelayLive(c, item.rel, next);
